@@ -1,0 +1,15 @@
+2025/11/09-22:10:07.954 209d Reusing MANIFEST /home/ousainoubah73/mirionx-venv/.wwebjs_auth/session/Default/IndexedDB/https_web.whatsapp.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/11/09-22:10:07.954 209d Recovering log #62
+2025/11/09-22:10:08.014 209d Reusing old log /home/ousainoubah73/mirionx-venv/.wwebjs_auth/session/Default/IndexedDB/https_web.whatsapp.com_0.indexeddb.leveldb/000062.log 
+2025/11/09-22:10:08.015 209d Delete type=2 #61
+2025/11/09-22:10:08.015 209d Delete type=2 #63
+2025/11/09-22:10:15.626 20da Level-0 table #67: started
+2025/11/09-22:10:15.648 20da Level-0 table #67: 142765 bytes OK
+2025/11/09-22:10:15.685 20da Delete type=0 #62
+2025/11/09-22:10:15.687 20da Manual compaction at level-0 from '\x00 \x00\x00\x00' @ 72057594037927935 : 1 .. '\x00!\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/11/09-22:10:23.443 2098 Compacting 1@1 + 1@2 files
+2025/11/09-22:10:23.593 2098 Generated table #68@1: 24936 keys, 1163312 bytes
+2025/11/09-22:10:23.593 2098 Compacted 1@1 + 1@2 files => 1163312 bytes
+2025/11/09-22:10:23.602 2098 compacted to: files[ 0 0 1 0 0 0 0 ]
+2025/11/09-22:10:23.602 2098 Delete type=2 #64
+2025/11/09-22:10:23.602 2098 Delete type=2 #67
