@@ -49,14 +49,13 @@ const agencyInfo = {
     }
 };
 
-// Track users (persistent file)
+// Track users (persistent)
 const greetedFile = './greetedUsers.json';
 let greetedUsers = new Set();
 
 if (fs.existsSync(greetedFile)) {
     try {
-        const data = fs.readFileSync(greetedFile, 'utf-8');
-        greetedUsers = new Set(JSON.parse(data));
+        greetedUsers = new Set(JSON.parse(fs.readFileSync(greetedFile, 'utf-8')));
     } catch (err) {
         console.error('⚠️ Failed to load greeted users:', err);
     }
@@ -66,39 +65,49 @@ function saveGreetedUsers() {
     fs.writeFileSync(greetedFile, JSON.stringify(Array.from(greetedUsers)));
 }
 
-// Track orders
+// Active order sessions
 const orderSessions = {};
 
+// ⚙️ Improved keyword detection
 function checkKeywords(text, keywords) {
-    text = text.toLowerCase();
-    return keywords.some(keyword => text.includes(keyword));
+    text = text.toLowerCase().replace(/[^\w\s]/g, ''); // remove punctuation
+    if (keywords.some(keyword => text.includes(keyword))) return true;
+
+    // Extended pattern matching for natural phrases
+    if (text.match(/(show|list|tell|give|display).*(service|offer|provide)/)) return true;
+    if (text.match(/(what).*(service|offer|provide|do you have)/)) return true;
+    if (text.match(/(contact|reach|email|phone|number)/)) return true;
+
+    return false;
 }
 
-// Handle messages
+// 🧠 Handle messages
 client.on('message', async msg => {
     const chatId = msg.from;
     const normalizedText = msg.body.toLowerCase();
 
-    // 🧠 Handle first-time greeting (once per user)
+    // First-time greeting
     if (!greetedUsers.has(chatId)) {
         greetedUsers.add(chatId);
         saveGreetedUsers();
 
         if (welcomeImage) {
-            await client.sendMessage(chatId, welcomeImage, { caption: "Yo! 👋 Welcome to MirionX Agency.\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order." });
+            await client.sendMessage(chatId, welcomeImage, {
+                caption: "Yo! 👋 Welcome to *MirionX Agency.*\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order."
+            });
         } else {
-            await msg.reply("Yo! 👋 Welcome to MirionX Agency.\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order.");
+            await msg.reply("Yo! 👋 Welcome to *MirionX Agency.*\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order.");
         }
         return;
     }
 
-    // If they greet again (after being welcomed before)
+    // Repeat greeting
     if (checkKeywords(normalizedText, ['hi', 'hello', 'hey'])) {
         await msg.reply("👋 Hey again! What can I help u with? Type 'services', 'price', or 'order'.");
         return;
     }
 
-    // Handle active order sessions
+    // Active order sessions
     if (orderSessions[chatId]) {
         const session = orderSessions[chatId];
         switch (session.step) {
@@ -121,7 +130,7 @@ client.on('message', async msg => {
                 session.data.details = msg.body;
                 await msg.reply('✅ Order received! Our team will reach out soon.');
 
-                const orderMessage = `📦 New Order!\n\n👤 Name: ${session.data.name}\n🧩 Service: ${session.data.service}\n📞 Contact: ${session.data.contact}\n📝 Details: ${session.data.details}`;
+                const orderMessage = `📦 *New Order!*\n\n👤 Name: ${session.data.name}\n🧩 Service: ${session.data.service}\n📞 Contact: ${session.data.contact}\n📝 Details: ${session.data.details}`;
                 await client.sendMessage(`${agencyInfo.whatsapp}@c.us`, orderMessage);
                 delete orderSessions[chatId];
                 break;
@@ -183,7 +192,7 @@ client.on('message', async msg => {
         return;
     }
 
-    // Fallback
+    // Default fallback
     await msg.reply('Sorry, I didn’t catch that. Type "services", "price", "website", or "order".');
 });
 
