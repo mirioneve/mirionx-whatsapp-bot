@@ -1,31 +1,42 @@
 // index.js
 require('dotenv').config();
-const { Client, LocalAuth } = require('whatsapp-web.js');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
+const fs = require('fs');
 
 const client = new Client({
     authStrategy: new LocalAuth()
 });
 
-// Generate QR code
+// Generate QR
 client.on('qr', (qr) => {
     console.log('Scan this QR code with WhatsApp:');
     qrcode.generate(qr, { small: true });
 });
 
-// Bot ready
 client.on('ready', () => {
     console.log('✅ Bot is online!');
 });
 
-// MirionX Agency data
+// Load welcome image
+const welcomeImagePath = './ChatGPT Image Nov 12, 2025, 09_13_42 AM.png';
+let welcomeImage = null;
+if (fs.existsSync(welcomeImagePath)) {
+    welcomeImage = MessageMedia.fromFilePath(welcomeImagePath);
+} else {
+    console.warn('⚠️ Welcome image not found at:', welcomeImagePath);
+}
+
+// MirionX Agency info
 const generalInfo = {
     description: "MirionX Agency is a creative and digital services company offering website design, graphic design, social media setup, and branding solutions. Founded by Mirion Eve. Visit us at https://mirionx.great-site.net",
     website: "https://mirionx.great-site.net",
+    email: "contactmirionx@gmail.com",
+    whatsapp: "+220 369 6023"
 };
 
 const agencyInfo = {
-    website: 'https://mirionx.great-site.net',
+    website: generalInfo.website,
     whatsapp: '2203696023',
     services: {
         website: 'Starter (1–3 pages) GMD 3,100\nStandard (4–6 pages) GMD 5,000\nAdvanced (7+ pages) GMD 7,500\nE-Commerce Store GMD 10,000\nMonthly Maintenance GMD 750',
@@ -38,24 +49,58 @@ const agencyInfo = {
     }
 };
 
-// Order tracking
-const orderSessions = {}; // key: client ID, value: { step, data }
+// Track users (persistent file)
+const greetedFile = './greetedUsers.json';
+let greetedUsers = new Set();
 
-// Utility function: check keywords
+if (fs.existsSync(greetedFile)) {
+    try {
+        const data = fs.readFileSync(greetedFile, 'utf-8');
+        greetedUsers = new Set(JSON.parse(data));
+    } catch (err) {
+        console.error('⚠️ Failed to load greeted users:', err);
+    }
+}
+
+function saveGreetedUsers() {
+    fs.writeFileSync(greetedFile, JSON.stringify(Array.from(greetedUsers)));
+}
+
+// Track orders
+const orderSessions = {};
+
 function checkKeywords(text, keywords) {
     text = text.toLowerCase();
     return keywords.some(keyword => text.includes(keyword));
 }
 
-// Handle incoming messages
+// Handle messages
 client.on('message', async msg => {
     const chatId = msg.from;
     const normalizedText = msg.body.toLowerCase();
 
-    // Check if client is in ordering session
+    // 🧠 Handle first-time greeting (once per user)
+    if (!greetedUsers.has(chatId)) {
+        greetedUsers.add(chatId);
+        saveGreetedUsers();
+
+        if (welcomeImage) {
+            await client.sendMessage(chatId, welcomeImage, { caption: "Yo! 👋 Welcome to MirionX Agency.\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order." });
+        } else {
+            await msg.reply("Yo! 👋 Welcome to MirionX Agency.\nType 'services' to see what we offer, 'price' for pricing, or 'order' to place an order.");
+        }
+        return;
+    }
+
+    // If they greet again (after being welcomed before)
+    if (checkKeywords(normalizedText, ['hi', 'hello', 'hey'])) {
+        await msg.reply("👋 Hey again! What can I help u with? Type 'services', 'price', or 'order'.");
+        return;
+    }
+
+    // Handle active order sessions
     if (orderSessions[chatId]) {
         const session = orderSessions[chatId];
-
         switch (session.step) {
             case 1:
                 session.data.name = msg.body;
@@ -70,35 +115,27 @@ client.on('message', async msg => {
             case 3:
                 session.data.contact = msg.body;
                 session.step = 4;
-                await msg.reply('Any additional details or instructions for ur order? (Type "none" if no details)');
+                await msg.reply('Any extra details for ur order? (Type "none" if none)');
                 break;
             case 4:
                 session.data.details = msg.body;
-                await msg.reply('✅ Your order has been received! Our team will contact u soon.');
+                await msg.reply('✅ Order received! Our team will reach out soon.');
 
-                // Forward order to your WhatsApp
-                const orderMessage = `📦 New Order Received!\n\nName: ${session.data.name}\nService: ${session.data.service}\nContact: ${session.data.contact}\nDetails: ${session.data.details}`;
+                const orderMessage = `📦 New Order!\n\n👤 Name: ${session.data.name}\n🧩 Service: ${session.data.service}\n📞 Contact: ${session.data.contact}\n📝 Details: ${session.data.details}`;
                 await client.sendMessage(`${agencyInfo.whatsapp}@c.us`, orderMessage);
-
-                delete orderSessions[chatId]; // end session
+                delete orderSessions[chatId];
                 break;
         }
         return;
     }
 
-    // Greetings
-    if (checkKeywords(normalizedText, ['hello', 'hi', 'hey'])) {
-        await msg.reply('Yo! 👋 Welcome to MirionX Agency. Type "services" to see what we offer, "price" for pricing, or "order" to place an order.');
-        return;
-    }
-
     // Services
-    if (checkKeywords(normalizedText, ['services', 'offer', 'provide', 'what do you do'])) {
-        await msg.reply(`Here r the main categories of MirionX Agency services:\n1️⃣ Website\n2️⃣ Design\n3️⃣ Google / Business\n4️⃣ Social Media\n5️⃣ Documents & Students\n6️⃣ Video & Content\n7️⃣ Premium\n\nType the service name or "price" for details, or "order" to place an order.`);
+    if (checkKeywords(normalizedText, ['services', 'offer', 'provide'])) {
+        await msg.reply(`Here r the main categories:\n1️⃣ Website\n2️⃣ Design\n3️⃣ Google / Business\n4️⃣ Social Media\n5️⃣ Documents & Students\n6️⃣ Video & Content\n7️⃣ Premium\n\nType the service name or "price" for details, or "order" to start.`);
         return;
     }
 
-    // Prices
+    // Pricing
     if (checkKeywords(normalizedText, ['price', 'cost', 'how much', 'pricing'])) {
         let prices = '';
         for (const category in agencyInfo.services) {
@@ -108,26 +145,32 @@ client.on('message', async msg => {
         return;
     }
 
+    // Contact info
+    if (checkKeywords(normalizedText, ['contact', 'email', 'number', 'reach', 'phone'])) {
+        await msg.reply(`📞 *Contact Details:*\n\n💬 WhatsApp: ${generalInfo.whatsapp}\n📧 Email: ${generalInfo.email}\n🌐 Website: ${generalInfo.website}`);
+        return;
+    }
+
     // Website
     if (checkKeywords(normalizedText, ['website', 'link', 'site'])) {
         await msg.reply(`🌐 Check out our website: ${agencyInfo.website}`);
         return;
     }
 
-    // Founder / General info
-    if (checkKeywords(normalizedText, ['founder', 'who started', 'who founded', 'about mirionx', 'mirionx'])) {
+    // Founder info
+    if (checkKeywords(normalizedText, ['founder', 'about', 'mirionx'])) {
         await msg.reply(generalInfo.description);
         return;
     }
 
-    // Order initiation
+    // Start order
     if (checkKeywords(normalizedText, ['order', 'buy', 'get service'])) {
         orderSessions[chatId] = { step: 1, data: {} };
-        await msg.reply('Cool! Lemme start ur order. What is ur full name?');
+        await msg.reply('Cool! Lemme start ur order. What’s ur full name?');
         return;
     }
 
-    // Gratitude / thanks
+    // Thanks
     if (checkKeywords(normalizedText, ['thanks', 'thank you', 'thx', 'ty'])) {
         const responses = [
             'You’re welcome! 😎',
@@ -136,14 +179,12 @@ client.on('message', async msg => {
             'Glad I could help!',
             'No worries, hit me up again soon!'
         ];
-        const reply = responses[Math.floor(Math.random() * responses.length)];
-        await msg.reply(reply);
+        await msg.reply(responses[Math.floor(Math.random() * responses.length)]);
         return;
     }
 
     // Fallback
-    await msg.reply('Sorry, I didn’t catch that. U can type "services" to see what we offer, "price" for pricing, "website" to visit our site, or "order" to place an order.');
+    await msg.reply('Sorry, I didn’t catch that. Type "services", "price", "website", or "order".');
 });
 
-// Start the bot
 client.initialize();
