@@ -2,7 +2,7 @@
 
 ## **Project Overview**
 
-The MirionX WhatsApp Bot is an automated assistant for MirionX Agency that:
+The **MirionX WhatsApp Bot** is an automated assistant for **MirionX Agency** that:
 
 * Provides general information about the agency.
 * Responds to inquiries about services, pricing, and the website.
@@ -61,8 +61,6 @@ cd mirionx-whatsapp-bot
 
 ### **2. Create a Node.js environment**
 
-If using a virtual environment (optional but recommended):
-
 ```bash
 npm init -y
 ```
@@ -83,7 +81,7 @@ npm install whatsapp-web.js qrcode-terminal dotenv puppeteer-core
 touch .env
 ```
 
-Add any environment variables if required (e.g., API keys). For this bot, `.env` can remain empty unless you plan to add keys later.
+You can leave it empty unless you plan to add API keys later.
 
 ---
 
@@ -93,15 +91,36 @@ Add any environment variables if required (e.g., API keys). For this bot, `.env`
 node index.js
 ```
 
-* A QR code will appear in your terminal.
-* Scan it with your WhatsApp to log in.
-* Once you see `✅ Bot is online!`, the bot is ready to receive messages.
+**Be patient —** before the QR code appears, the bot initializes the WhatsApp Web session.
+You’ll see messages like this:
+
+```
+> Initializing...
+> Launching browser...
+> Waiting for QR code...
+```
+
+👉 **Do not close the terminal** during this time.
+
+Once the QR code appears:
+
+1. Open **WhatsApp** on your phone.
+2. Tap **⋮ (Menu)** → **Linked Devices** → **Link a Device**.
+3. Scan the QR displayed in your terminal.
+4. Wait for the success message:
+
+   ```
+   ✅ Bot is online!
+   ```
+
+This means your device is linked and ready.
+
+> You’ll only need to scan once.
+> The session is saved automatically in a local folder named `.wwebjs_auth`.
 
 ---
 
 ### **6. Optional: Git setup**
-
-If starting from scratch:
 
 ```bash
 git init
@@ -115,8 +134,6 @@ git push -u origin main
 ---
 
 ## **Usage Examples**
-
-**Client Messages → Bot Response**
 
 | Client Message            | Bot Response Example                                                                         |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
@@ -139,9 +156,67 @@ git push -u origin main
 
 ---
 
+## **Troubleshooting**
+
+### ⚠️ **Problem: QR code keeps regenerating every second**
+
+**Cause:**
+This happens when WhatsApp can’t save or load your authentication session properly.
+Usually it’s because the `.wwebjs_auth` folder is missing, corrupted, or inaccessible.
+
+**Fix:**
+
+1. Stop the bot (`Ctrl + C` in terminal).
+2. Delete the existing session folder (if it’s broken):
+
+   ```bash
+   rm -rf .wwebjs_auth
+   ```
+3. Make sure your bot has permission to write files in the project directory.
+4. Re-run the bot:
+
+   ```bash
+   node index.js
+   ```
+5. Scan the QR code again.
+6. Wait until you see `✅ Bot is online!`.
+
+✅ After this, the session will be saved correctly and the QR will stop regenerating.
+
+---
+
+### 🚫 **Problem: QR doesn’t appear at all**
+
+**Possible Causes:**
+
+* Poor internet connection.
+* WhatsApp Web blocked by a firewall or proxy.
+* Puppeteer not installed correctly.
+
+**Fix:**
+
+```bash
+npm install puppeteer
+```
+
+Then re-run the bot.
+
+---
+
+### 🧹 **Problem: Bot not responding after being “online”**
+
+1. Restart the bot.
+2. Ensure your WhatsApp is still logged in (check from phone → Linked Devices).
+3. If issue persists, delete `.wwebjs_auth` and re-link.
+
+---
+
 ## **Notes**
 
-* Ensure Node.js v20+ is installed.
-* Always run `npm install` after pulling updates from the repo.
-* Bot will handle multiple clients simultaneously.
-* QR login is required the first time or after clearing the session.
+* Use **Node.js v20+** for best compatibility.
+* Always run `npm install` after pulling new updates.
+* The bot can handle **multiple chats at once**.
+* QR scan is needed only once unless session files are deleted.
+* To completely reset login, delete `.wwebjs_auth` and restart.
+
+
